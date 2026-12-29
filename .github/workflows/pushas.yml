@@ -1,0 +1,50 @@
+# Installs PushAs from this tap on a clean Mac, moves the cask to the latest
+# release if there is one, upgrades, and uninstalls. The new version is pushed
+# only if all of that worked.
+name: pushas
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: pushas
+jobs:
+  test:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      CASK: leonithaskaj/pushas/pushas
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Install PushAs
+        run: |
+          brew tap leonithaskaj/pushas "$GITHUB_WORKSPACE"
+          brew install --cask "$CASK"
+          test -d /Applications/PushAs.app
+      - name: Move to the latest release
+        run: |
+          ./update.sh
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --quiet || git commit -am "PushAs $(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/pushas.rb)"
+      - name: Upgrade and uninstall
+        run: |
+          git -C "$(brew --repository leonithaskaj/pushas)" pull --ff-only
+          brew style "$CASK"
+          brew audit --cask "$CASK"
+          # The cask leaves updates to the app; --greedy upgrades it anyway.
+          brew upgrade --cask --greedy "$CASK"
+          want=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/pushas.rb)
+          got=$(defaults read /Applications/PushAs.app/Contents/Info CFBundleShortVersionString)
+          [ "$got" = "$want" ] || { echo "PushAs.app is $got, not $want"; exit 1; }
+          lipo -archs /Applications/PushAs.app/Contents/MacOS/pushas-cli
+          brew uninstall --cask "$CASK"
+          test ! -e /Applications/PushAs.app
+      - name: Keep the new version
+        run: git push
