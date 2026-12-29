@@ -1,6 +1,6 @@
 cask "pushas" do
-  version "0.3.0"
-  sha256 "04f712fafdda7b31859a6cc0ce96600022ca4657723dbf6cd4310e80b81ff6eb"
+  version "0.4.0"
+  sha256 "375f2ce337ada2ef630df85652af54977203d64b1b88ffc021d3a53fa4aae00d"
 
   url "https://github.com/LeonitHaskaj/PushAs-releases/releases/download/v#{version}/PushAs_#{version}_universal.dmg",
       verified: "github.com/LeonitHaskaj/PushAs-releases/"
